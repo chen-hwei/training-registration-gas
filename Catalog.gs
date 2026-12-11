@@ -72,9 +72,7 @@ function addCatalog_(userId, body, scope) {
     };
 
     const newRow = schema.keys.map(k => newCatalog[k] !== undefined ? newCatalog[k] : '');
-    allRows.push(newRow);
-    sheet.clearContents();
-    sheet.getRange(1, 1, allRows.length, allRows[0].length).setValues(allRows);
+    _appendDataRow_(sheet, allRows.length, newRow);  // task_5a12e7ba：只寫新增的那一列
 
     SchoolPortalLib.logAction(userId, 'ADD_CATALOG', catalogId);
     return { success: true, catalogId };

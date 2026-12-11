@@ -502,6 +502,43 @@ function _academicYearOfDate_(p) {
   return p.m >= 8 ? p.y - 1911 : p.y - 1912;
 }
 
+// ==================== 單列寫入（需在 LockService 內呼叫，task_5a12e7ba 損-24／效-04） ====================
+
+/**
+ * 在資料尾端新增一列，只寫這一列，不清空、不重寫既有資料
+ * 欄數不足時在寫入前拋錯（此時尚未寫入任何東西）；列數用完時只在表尾補空白列，不推移既有資料
+ * @param {Sheet} sheet
+ * @param {number} lastRow - 目前資料最後一列（即 getDataRange().getValues().length）
+ * @param {Array} row - 依 schema.keys 排好的一列
+ */
+function _appendDataRow_(sheet, lastRow, row) {
+  const width   = row.length;
+  const maxCols = sheet.getMaxColumns();
+  if (maxCols < width) {
+    throw new Error(sheet.getName() + ' 分頁欄數不足（現有 ' + maxCols + ' 欄，需 ' + width +
+      ' 欄），此次未寫入任何資料，請通知系統管理者。');
+  }
+  const target  = lastRow + 1;
+  const maxRows = sheet.getMaxRows();
+  if (maxRows < target) sheet.insertRowsAfter(maxRows, target - maxRows);
+  sheet.getRange(target, 1, 1, width).setValues([row]);
+}
+
+/**
+ * 移除一列資料：只把目標列以下的資料上移一格並清掉最後一列，表頭與目標列以上不重寫
+ * 不用 deleteRow（gas-limitations），也不 clearContents 整表
+ * @param {Sheet} sheet
+ * @param {Array[]} data - getDataRange().getValues()（含標頭列）
+ * @param {number} rowIdx - 目標列在 data 中的 0-based 索引（須 ≥ 1）
+ */
+function _removeDataRow_(sheet, data, rowIdx) {
+  if (rowIdx < 1 || rowIdx >= data.length) throw new Error('_removeDataRow_：列索引超出範圍 ' + rowIdx);
+  const width = data[0].length;
+  const tail  = data.slice(rowIdx + 1);
+  if (tail.length) sheet.getRange(rowIdx + 1, 1, tail.length, width).setValues(tail);
+  sheet.getRange(data.length, 1, 1, width).clearContent();
+}
+
 // ==================== ID 產生器（需在 LockService 內呼叫） ====================
 
 /**

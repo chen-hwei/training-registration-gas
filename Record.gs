@@ -82,9 +82,7 @@ function submitRecord_(userId, body) {
     };
 
     const newRow = schema.keys.map(k => newRecord[k] !== undefined ? newRecord[k] : '');
-    allRows.push(newRow);
-    sheet.clearContents();
-    sheet.getRange(1, 1, allRows.length, allRows[0].length).setValues(allRows);
+    _appendDataRow_(sheet, allRows.length, newRow);  // task_5a12e7ba：只寫新增的那一列
 
     SchoolPortalLib.logAction(userId, 'SUBMIT_RECORD', recordId);
     return { success: true, recordId };
@@ -103,19 +101,18 @@ function deleteRecord_(userId, body) {
     const sheet   = _getRecordSheet_();
     const schema  = SHEET_SCHEMA.TRAINING_RECORD;
     const data    = sheet.getDataRange().getValues();
-    const header  = data[0];
-    const rows    = data.slice(1);
     const idIdx     = schema.keys.indexOf('recordId');
     const userIdx   = schema.keys.indexOf('userId');
     const statusIdx = schema.keys.indexOf('status');
 
-    const target = rows.find(r => r[idIdx] === body.recordId && r[userIdx] === userId);
-    if (!target)                       return _err_('RECORD_NOT_FOUND');
-    if (target[statusIdx] !== 'PENDING') return _err_('只能刪除「待審核」狀態的紀錄。');
+    let rowIdx = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][idIdx] === body.recordId && data[i][userIdx] === userId) { rowIdx = i; break; }
+    }
+    if (rowIdx === -1)                         return _err_('RECORD_NOT_FOUND');
+    if (data[rowIdx][statusIdx] !== 'PENDING') return _err_('只能刪除「待審核」狀態的紀錄。');
 
-    const newData = [header, ...rows.filter(r => !(r[idIdx] === body.recordId && r[userIdx] === userId))];
-    sheet.clearContents();
-    sheet.getRange(1, 1, newData.length, newData[0].length).setValues(newData);
+    _removeDataRow_(sheet, data, rowIdx);  // task_5a12e7ba：不再清空整表重寫
 
     SchoolPortalLib.logAction(userId, 'DELETE_RECORD', body.recordId);
     return { success: true };
