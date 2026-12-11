@@ -98,6 +98,9 @@ GAS 編輯器 → 右上「部署」→「管理部署」→ ✎ 編輯 → 版�
 
 ## 🏗️ 架構重點
 
+### 單列新增／刪除例外（`task_5a12e7ba`，覆蓋 `gas-limitations` §1 整表重寫規定）
+新增一筆、刪除一筆一律用 `Schema.gs` 的 `_appendDataRow_`／`_removeDataRow_`，**不得改回 `clearContents()` 加整表 `setValues`**：整表重寫遇到欄數與 schema 不符或開著篩選器，可能清空整張表或掉資料（健檢損-24）。`insertRowsAfter` 只准在表尾補空白列；`insertRow`／`deleteRow` 仍禁用。
+
 ### ⛔ 後端全域函式命名鐵律（`task_52660e35`）
 `appsscript.json` 為 `ANYONE_ANONYMOUS`＋`USER_DEPLOYING`：**名稱不以底線結尾的全域函式，任何人（含未登入的匿名者）都能用 `google.script.run` 以部署者權限直接呼叫**，繞過 `handleRequest` 的 token 與管理者檢查（2026-11-12 無痕視窗實測成立）。GAS 只把「結尾」底線視為私有，開頭底線（如 `_foo`）照樣公開。
 新增後端全域函式時，只能二選一：
